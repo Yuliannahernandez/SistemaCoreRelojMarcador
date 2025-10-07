@@ -1,0 +1,236 @@
+﻿@page
+@model SistemaRelojMarcador.Pages.RolesModel
+@{
+    ViewData["Title"] = "Administración de Roles";
+}
+
+<style>
+    :root {
+        --primary-color: #111F9D;
+        --secondary-color: #131550;
+        --accent-color: #240F63;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 50%, var(--accent-color) 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        box-shadow: 0 5px 20px rgba(17, 31, 157, 0.3);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+        border: none;
+        transition: all 0.3s;
+    }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(17, 31, 157, 0.4);
+        }
+
+    .card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .table thead {
+        background: linear-gradient(135deg, rgba(17, 31, 157, 0.1) 0%, rgba(36, 15, 99, 0.1) 100%);
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+        color: white;
+    }
+</style>
+
+<div class="page-header">
+    <h3 class="mb-0">
+        <i class="bi bi-shield-check"></i> Administración de Roles
+    </h3>
+    <p class="mb-0 mt-2 opacity-75">Gestión de roles y permisos del sistema</p>
+</div>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        @TempData["Mensaje"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header bg-white border-bottom">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-list-ul"></i> Lista de Roles
+            </h5>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalRol" onclick="nuevoRol()">
+                <i class="bi bi-plus-circle me-1"></i> Nuevo Rol
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (Model.Roles == null || !Model.Roles.Any())
+        {
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle me-2"></i> No hay roles registrados.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 10%;">ID</th>
+                            <th style="width: 30%;">Nombre del Rol</th>
+                            <th style="width: 40%;">Descripción</th>
+                            <th style="width: 10%;" class="text-center">Estado</th>
+                            <th style="width: 10%;" class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var rol in Model.Roles)
+                        {
+                            <tr>
+                                <td><strong>@rol.IdRol</strong></td>
+                                <td><strong>@rol.NombreRol</strong></td>
+                                <td>@(string.IsNullOrEmpty(rol.Descripcion) ? "-" : rol.Descripcion)</td>
+                                <td class="text-center">
+                                    <span class="badge @(rol.Estado == "ACTIVO" ? "bg-success" : "bg-secondary")">
+                                        @rol.Estado
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <button type="button" class="btn btn-outline-warning"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalRol"
+                                                onclick="editarRol(@rol.IdRol, '@rol.NombreRol', '@rol.Descripcion', '@rol.Estado')"
+                                                title="Editar">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger"
+                                                onclick="confirmarEliminar(@rol.IdRol, '@rol.NombreRol')"
+                                                title="Eliminar">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Modal Crear/Editar -->
+<div class="modal fade" id="modalRol" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" id="formRol">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="tituloModal">
+                        <i class="bi bi-plus-circle me-2"></i>
+                        <span id="textoTitulo">Crear Nuevo Rol</span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="IdRol" name="IdRol" value="0" />
+                    <input type="hidden" name="Accion" id="Accion" value="Crear" />
+
+                    <div class="mb-3">
+                        <label for="NombreRol" class="form-label fw-bold">
+                            Nombre del Rol <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control" id="NombreRol" name="NombreRol"
+                               placeholder="Ej: Administrador" maxlength="40" required
+                               pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+" />
+                        <small class="form-text text-muted">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Solo letras y espacios, máximo 40 caracteres.
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Descripcion" class="form-label fw-bold">Descripción</label>
+                        <textarea class="form-control" id="Descripcion" name="Descripcion"
+                                  rows="3" placeholder="Descripción del rol (opcional)"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Estado" class="form-label fw-bold">
+                            Estado <span class="text-danger">*</span>
+                        </label>
+                        <select class="form-select" id="Estado" name="Estado" required>
+                            <option value="ACTIVO">Activo</option>
+                            <option value="INACTIVO">Inactivo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x-circle me-1"></i> Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i> Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Form oculto para eliminar -->
+<form method="post" id="formEliminar" style="display: none;">
+    <input type="hidden" name="Accion" value="Eliminar" />
+    <input type="hidden" name="IdRol" id="IdRolEliminar" />
+</form>
+
+@section Scripts {
+    <script>
+        function nuevoRol() {
+            document.getElementById('IdRol').value = '0';
+            document.getElementById('Accion').value = 'Crear';
+            document.getElementById('NombreRol').value = '';
+            document.getElementById('Descripcion').value = '';
+            document.getElementById('Estado').value = 'ACTIVO';
+            document.getElementById('textoTitulo').textContent = 'Crear Nuevo Rol';
+            document.querySelector('#tituloModal i').className = 'bi bi-plus-circle me-2';
+        }
+
+        function editarRol(id, nombre, descripcion, estado) {
+            document.getElementById('IdRol').value = id;
+            document.getElementById('Accion').value = 'Editar';
+            document.getElementById('NombreRol').value = nombre;
+            document.getElementById('Descripcion').value = descripcion || '';
+            document.getElementById('Estado').value = estado;
+            document.getElementById('textoTitulo').textContent = 'Editar Rol';
+            document.querySelector('#tituloModal i').className = 'bi bi-pencil-square me-2';
+        }
+
+        function confirmarEliminar(id, nombre) {
+            if (confirm('¿Está seguro que desea eliminar el rol "' + nombre + '"?')) {
+                document.getElementById('IdRolEliminar').value = id;
+                document.getElementById('formEliminar').submit();
+            }
+        }
+    </script>
+}

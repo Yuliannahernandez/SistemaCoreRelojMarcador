@@ -1,0 +1,364 @@
+﻿@page
+@model SistemaRelojMarcador.Pages.AdAreaModel
+@{
+    ViewData["Title"] = "Administración de Áreas";
+}
+
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+<style>
+    :root {
+        --primary-color: #111F9D;
+        --secondary-color: #131550;
+        --accent-color: #240F63;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 50%, var(--accent-color) 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        box-shadow: 0 5px 20px rgba(17, 31, 157, 0.3);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+        border: none;
+        transition: all 0.3s;
+    }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(17, 31, 157, 0.4);
+        }
+
+    .card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .table thead {
+        background: linear-gradient(135deg, rgba(17, 31, 157, 0.1) 0%, rgba(36, 15, 99, 0.1) 100%);
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+        color: white;
+    }
+
+    .btn-outline-warning:hover {
+        background-color: #ffc107;
+        color: #000;
+    }
+
+    .btn-outline-danger:hover {
+        background-color: #dc3545;
+        color: white;
+    }
+
+    .btn-outline-info:hover {
+        background-color: #0dcaf0;
+        color: #000;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: var(--secondary-color);
+    }
+
+    .form-control, .form-select {
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        transition: all 0.3s;
+    }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(17, 31, 157, 0.15);
+        }
+</style>
+
+<div class="container mt-4">
+    <div class="page-header">
+        <h3 class="mb-0">
+            <i class="bi bi-building"></i> Administración de Áreas
+        </h3>
+        <p class="mb-0 mt-2 opacity-75">Gestión de áreas y asignación de jefes</p>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            @TempData["Mensaje"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card">
+        <div class="card-header bg-white border-bottom">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-list-ul"></i> Lista de Áreas
+                </h5>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createModal" onclick="limpiarFormulario()">
+                    <i class="bi bi-plus-circle me-1"></i> Nueva Área
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            @if (Model.ListaAreas == null || !Model.ListaAreas.Any())
+            {
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle me-2"></i> No hay áreas registradas.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width: 10%;">ID</th>
+                                <th style="width: 25%;">Nombre del Área</th>
+                                <th style="width: 25%;">Jefe del Área</th>
+                                <th style="width: 15%;" class="text-center">Estado</th>
+                                <th style="width: 25%;" class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var area in Model.ListaAreas)
+                            {
+                                <tr>
+                                    <td><strong>@area.IdArea</strong></td>
+                                    <td><strong>@area.NombreArea</strong></td>
+                                    <td>@(string.IsNullOrEmpty(area.JefeArea) ? "-" : area.JefeArea)</td>
+                                    <td class="text-center">
+                                        <span class="badge @(area.Estado == "ACTIVO" ? "bg-success" : "bg-secondary")">
+                                            @area.Estado
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button class="btn btn-outline-warning"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#editModal"
+                                                    data-id="@area.IdArea"
+                                                    data-nombre="@area.NombreArea"
+                                                    data-descripcion="@area.Descripcion"
+                                                    data-jefe="@area.JefeArea"
+                                                    data-estado="@area.Estado"
+                                                    title="Editar">
+                                                <i class="bi bi-pencil"></i> Editar
+                                            </button>
+                                            <button type="button"
+                                                    class="btn btn-outline-danger"
+                                                    onclick="confirmarEliminar(@area.IdArea, '@area.NombreArea')"
+                                                    title="Eliminar">
+                                                <i class="bi bi-trash"></i> Eliminar
+                                            </button>
+                                           
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Modal Crear -->
+<div class="modal fade" id="createModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" asp-page-handler="Create" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle me-2"></i>
+                    Nueva Área
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label asp-for="Area.NombreArea" class="form-label">
+                        Nombre del Área <span class="text-danger">*</span>
+                    </label>
+                    <input asp-for="Area.NombreArea" class="form-control"
+                           maxlength="40" pattern="[A-Za-z\s]+" required
+                           placeholder="Ej: Recursos Humanos" />
+                    <span asp-validation-for="Area.NombreArea" class="text-danger"></span>
+                    <small class="form-text text-muted">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Solo letras y espacios, máximo 40 caracteres.
+                    </small>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Area.Descripcion" class="form-label">Descripción</label>
+                    <textarea asp-for="Area.Descripcion" class="form-control"
+                              rows="3" placeholder="Descripción del área (opcional)"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Area.JefeArea" class="form-label">
+                        <i class="bi bi-person-badge me-1"></i>
+                        Jefe del Área
+                    </label>
+                    <select asp-for="Area.JefeArea" class="form-select">
+                        <option value="">-- Seleccione un jefe --</option>
+                        @foreach (var funcionario in Model.ListaFuncionarios)
+                        {
+                            <option value="@funcionario.Identificacion">@funcionario.Nombre @funcionario.Apellido</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Area.Estado" class="form-label">
+                        Estado <span class="text-danger">*</span>
+                    </label>
+                    <select asp-for="Area.Estado" class="form-select" required>
+                        <option value="ACTIVO">Activo</option>
+                        <option value="INACTIVO">Inactivo</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-1"></i> Cancelar
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i> Guardar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Editar -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" asp-page-handler="Edit" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-pencil-square me-2"></i>
+                    Editar Área
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" asp-for="Area.IdArea" />
+
+                <div class="mb-3">
+                    <label asp-for="Area.NombreArea" class="form-label">
+                        Nombre del Área <span class="text-danger">*</span>
+                    </label>
+                    <input asp-for="Area.NombreArea" class="form-control"
+                           maxlength="40" pattern="[A-Za-z\s]+" required
+                           placeholder="Ej: Recursos Humanos" />
+                    <span asp-validation-for="Area.NombreArea" class="text-danger"></span>
+                    <small class="form-text text-muted">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Solo letras y espacios, máximo 40 caracteres.
+                    </small>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Area.Descripcion" class="form-label">Descripción</label>
+                    <textarea asp-for="Area.Descripcion" class="form-control"
+                              rows="3" placeholder="Descripción del área (opcional)"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Area.JefeArea" class="form-label">
+                        <i class="bi bi-person-badge me-1"></i>
+                        Jefe del Área
+                    </label>
+                    <select asp-for="Area.JefeArea" class="form-select">
+                        <option value="">-- Seleccione un jefe --</option>
+                        @foreach (var funcionario in Model.ListaFuncionarios)
+                        {
+                            <option value="@funcionario.Identificacion">@funcionario.Nombre @funcionario.Apellido</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Area.Estado" class="form-label">
+                        Estado <span class="text-danger">*</span>
+                    </label>
+                    <select asp-for="Area.Estado" class="form-select" required>
+                        <option value="ACTIVO">Activo</option>
+                        <option value="INACTIVO">Inactivo</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-1"></i> Cancelar
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i> Actualizar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Form oculto para eliminar -->
+<form method="post" asp-page-handler="Delete" id="formEliminar" style="display: none;">
+    <input type="hidden" name="id" id="idAreaEliminar" />
+</form>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // Llenar el modal de edición
+    var editModal = document.getElementById('editModal');
+    editModal.addEventListener('show.bs.modal', function (event) {
+        var button = event.relatedTarget;
+
+        var id = button.getAttribute('data-id');
+        var nombre = button.getAttribute('data-nombre');
+        var descripcion = button.getAttribute('data-descripcion');
+        var jefe = button.getAttribute('data-jefe');
+        var estado = button.getAttribute('data-estado');
+
+        editModal.querySelector('input[name="Area.IdArea"]').value = id;
+        editModal.querySelector('input[name="Area.NombreArea"]').value = nombre;
+        editModal.querySelector('textarea[name="Area.Descripcion"]').value = descripcion || '';
+        editModal.querySelector('select[name="Area.JefeArea"]').value = jefe || '';
+        editModal.querySelector('select[name="Area.Estado"]').value = estado;
+    });
+
+    // Función para limpiar el formulario de crear
+    function limpiarFormulario() {
+        document.querySelector('#createModal input[name="Area.NombreArea"]').value = '';
+        document.querySelector('#createModal textarea[name="Area.Descripcion"]').value = '';
+        document.querySelector('#createModal select[name="Area.JefeArea"]').value = '';
+        document.querySelector('#createModal select[name="Area.Estado"]').value = 'ACTIVO';
+    }
+
+    // Función para confirmar eliminación
+    function confirmarEliminar(id, nombre) {
+        if (confirm('¿Está seguro que desea eliminar el área "' + nombre + '"?')) {
+            document.getElementById('idAreaEliminar').value = id;
+            document.getElementById('formEliminar').submit();
+        }
+    }
+</script>

@@ -1,0 +1,349 @@
+﻿@page "{identificacionFuncionario?}"
+@model SistemaRelojMarcador.Pages.HorariosModel
+@using RelojMarcador.Entities
+
+@{
+    ViewData["Title"] = "Horarios del Funcionario";
+}
+
+<style>
+    :root {
+        --primary-color: #111F9D;
+        --secondary-color: #131550;
+        --accent-color: #240F63;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 50%, var(--accent-color) 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        box-shadow: 0 5px 20px rgba(17, 31, 157, 0.3);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+        border: none;
+        transition: all 0.3s;
+    }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(17, 31, 157, 0.4);
+        }
+
+    .card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .table thead {
+        background: linear-gradient(135deg, rgba(17, 31, 157, 0.1) 0%, rgba(36, 15, 99, 0.1) 100%);
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+        color: white;
+    }
+
+    .funcionario-info {
+        background: linear-gradient(135deg, rgba(17, 31, 157, 0.1) 0%, rgba(36, 15, 99, 0.1) 100%);
+        padding: 15px 20px;
+        border-radius: 10px;
+        margin-bottom: 25px;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: var(--secondary-color);
+        margin-bottom: 8px;
+    }
+
+    .form-control, .form-select {
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        transition: all 0.3s;
+    }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(17, 31, 157, 0.15);
+        }
+
+    .btn-back {
+        background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+        border: none;
+        color: white;
+        transition: all 0.3s;
+    }
+
+        .btn-back:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(108, 117, 125, 0.4);
+            color: white;
+        }
+
+    .horario-detalle {
+        background: #f8f9fa;
+        padding: 10px;
+        border-radius: 8px;
+        margin: 5px 0;
+    }
+
+        .horario-detalle ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .horario-detalle li {
+            padding: 3px 0;
+        }
+
+    .dia-badge {
+        display: inline-block;
+        background: var(--primary-color);
+        color: white;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-right: 5px;
+    }
+
+    .detalle-row {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 10px;
+        border: 2px solid #e9ecef;
+    }
+
+        .detalle-row:hover {
+            border-color: var(--primary-color);
+            background: #fff;
+        }
+</style>
+
+<div class="container mt-4">
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h3 class="mb-0">
+                    <i class="bi bi-calendar-week"></i> Gestión de Horarios
+                </h3>
+                <p class="mb-0 mt-2 opacity-75">Administración de horarios del funcionario</p>
+            </div>
+            <a asp-page="/Funcionarios" class="btn btn-back">
+                <i class="bi bi-arrow-left me-1"></i> Volver
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            @TempData["Mensaje"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="funcionario-info">
+        <h5 class="mb-0">
+            <i class="bi bi-person-badge me-2"></i>
+            Funcionario: <strong>@Model.IdentificacionFuncionario</strong>
+        </h5>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-white border-bottom">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="bi bi-list-ul"></i> Horarios Registrados
+                </h5>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nuevoHorarioModal">
+                    <i class="bi bi-plus-circle me-1"></i> Nuevo Horario
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            @if (Model.ListaHorarios == null || !Model.ListaHorarios.Any())
+            {
+                <div class="alert alert-info mb-0">
+                    <i class="bi bi-info-circle me-2"></i>
+                    No hay horarios registrados para este funcionario.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width: 10%;">ID</th>
+                                <th style="width: 25%;">Área</th>
+                                <th style="width: 50%;">Detalle del Horario</th>
+                                <th style="width: 15%;" class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var horario in Model.ListaHorarios)
+                            {
+                                <tr>
+                                    <td><strong>@horario.IdHorario</strong></td>
+                                    <td><strong>@horario.NombreArea</strong></td>
+                                    <td>
+                                        @if (horario.Detalles != null && horario.Detalles.Count > 0)
+                                        {
+                                            <div class="horario-detalle">
+                                                @foreach (var d in horario.Detalles)
+                                                {
+                                                    <div class="mb-1">
+                                                        <span class="dia-badge">@d.DiaSemana</span>
+                                                        <i class="bi bi-clock me-1"></i>
+                                                        @($"{d.HoraIngreso:00}:00")
+                                                        <i class="bi bi-arrow-right mx-1"></i>
+                                                        @($"{d.HoraSalida:00}:00")
+                                                    </div>
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">
+                                                <i class="bi bi-exclamation-circle me-1"></i>
+                                                Sin detalles
+                                            </span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <form method="post" asp-page-handler="Eliminar" asp-route-id="@horario.IdHorario" class="d-inline">
+                                            <button type="submit"
+                                                    class="btn btn-outline-danger btn-sm"
+                                                    onclick="return confirm('¿Está seguro que desea eliminar este horario?');">
+                                                <i class="bi bi-trash"></i> Eliminar
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Modal Crear Horario -->
+<div class="modal fade" id="nuevoHorarioModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form method="post" asp-page-handler="Crear" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle me-2"></i>
+                    Crear Nuevo Horario
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" asp-for="IdentificacionFuncionario" />
+                <div class="mb-4">
+                    <label class="form-label">
+                        <i class="bi bi-building me-1"></i>
+                        Área <span class="text-danger">*</span>
+                    </label>
+                    <select asp-for="NuevoHorario.IdArea" class="form-select"
+                            asp-items="@(new Microsoft.AspNetCore.Mvc.Rendering.SelectList(Model.ListaAreas, "IdArea", "NombreArea"))" required>
+                        <option value="">-- Seleccione un área --</option>
+                    </select>
+                </div>
+
+                <h6 class="mb-3">
+                    <i class="bi bi-calendar-week me-2"></i>
+                    Detalle del Horario Semanal
+                </h6>
+
+                @for (int i = 0; i < Model.DiasSemana.Count; i++)
+                {
+                    if (i >= Model.NuevoHorario.Detalles.Count)
+                    {
+                        Model.NuevoHorario.Detalles.Add(new DetalleHorario { MinutosGracia = 15 });
+                    }
+
+                    <div class="detalle-row">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-4">
+                                <label class="form-label">
+                                    <i class="bi bi-calendar-day me-1"></i>
+                                    Día de la Semana
+                                </label>
+                                <select asp-for="NuevoHorario.Detalles[i].DiaSemana" class="form-select">
+                                    <option value="">-- Seleccione --</option>
+                                    @foreach (var dia in Model.DiasSemana)
+                                    {
+                                        <option value="@dia">@dia</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">
+                                    <i class="bi bi-clock me-1"></i>
+                                    Hora Ingreso
+                                </label>
+                                <input asp-for="NuevoHorario.Detalles[i].HoraIngreso"
+                                       type="time"
+                                       class="form-control" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">
+                                    <i class="bi bi-clock-history me-1"></i>
+                                    Hora Salida
+                                </label>
+                                <input asp-for="NuevoHorario.Detalles[i].HoraSalida"
+                                       type="time"
+                                       class="form-control" />
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">
+                                    <i class="bi bi-hourglass-split me-1"></i>
+                                    Min. Gracia
+                                </label>
+                                <input asp-for="NuevoHorario.Detalles[i].MinutosGracia"
+                                       type="number"
+                                       min="0"
+                                       max="60"
+                                       value="15"
+                                       class="form-control" />
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <div class="alert alert-info mt-3 mb-0">
+                    <i class="bi bi-info-circle me-2"></i>
+                    <strong>Nota:</strong> Complete solo los días que necesite. Los días sin información se ignorarán automáticamente.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-1"></i> Cancelar
+                </button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i> Guardar Horario
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

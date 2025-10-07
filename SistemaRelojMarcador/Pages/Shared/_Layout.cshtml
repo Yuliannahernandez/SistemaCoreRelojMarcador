@@ -1,0 +1,309 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Reloj Marcador</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        :root {
+            --primary-color: #111F9D;
+            --secondary-color: #131550;
+            --accent-color: #240F63;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+        }
+
+        .navbar-custom {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 50%, var(--accent-color) 100%);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            padding: 1rem 0;
+        }
+
+        .navbar-brand {
+            color: white !important;
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+
+            .navbar-brand i {
+                margin-right: 10px;
+            }
+
+        .user-info {
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid white;
+            object-fit: cover;
+        }
+
+        .sidebar {
+            background: white;
+            min-height: calc(100vh - 76px);
+            box-shadow: 4px 0 15px rgba(0, 0, 0, 0.05);
+            padding: 20px 0;
+        }
+
+            .sidebar .nav-link {
+                color: var(--secondary-color);
+                padding: 12px 25px;
+                margin: 5px 15px;
+                border-radius: 10px;
+                transition: all 0.3s;
+                font-weight: 500;
+            }
+
+                .sidebar .nav-link:hover {
+                    background: linear-gradient(135deg, rgba(17, 31, 157, 0.15) 0%, rgba(36, 15, 99, 0.15) 100%);
+                    color: var(--primary-color);
+                    transform: translateX(5px);
+                }
+
+                .sidebar .nav-link.active {
+                    background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+                    color: white;
+                }
+
+                .sidebar .nav-link i {
+                    margin-right: 10px;
+                    font-size: 1.1rem;
+                }
+
+        .main-content {
+            padding: 30px;
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .btn-logout {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid white;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 25px;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+
+            .btn-logout:hover {
+                background: white;
+                color: var(--primary-color);
+            }
+
+        .session-timer {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            font-size: 0.9rem;
+            color: var(--secondary-color);
+            font-weight: 600;
+            display: none;
+        }
+
+            .session-timer.warning {
+                background: #fff3cd;
+                color: #856404;
+                animation: pulse 1s infinite;
+            }
+
+        @@keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-custom navbar-expand-lg">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="/Dashboard">
+                    <i class="bi bi-clock-history"></i>
+                    Sistema de Reloj Marcador
+                </a>
+
+                @if (Context.Session.GetString("UsuarioNombre") != null)
+                {
+                    <div class="user-info">
+                        <span>@Context.Session.GetString("UsuarioNombre")</span>
+                        <img src="~/images/@Context.Session.GetString("UsuarioAvatar")"
+                             alt="Avatar"
+                             class="user-avatar"
+                             onerror="this.src='/images/avatar1.jpg'" />
+                        <a href="/Logout" class="btn btn-logout">
+                            <i class="bi bi-box-arrow-right"></i> Salir
+                        </a>
+                    </div>
+                }
+            </div>
+        </nav>
+    </header>
+
+    <div class="container-fluid">
+        <div class="row">
+            @if (Context.Session.GetString("UsuarioNombre") != null)
+            {
+                <nav class="col-md-2 col-lg-2 sidebar">
+                    <div class="position-sticky">
+                        <ul class="nav flex-column">
+                            <li class="nav-item">
+                                <a class="nav-link" href="/Dashboard">
+                                    <i class="bi bi-house-door"></i> Inicio
+                                </a>
+                            </li>
+
+                            @if (Context.Session.GetString("UsuarioRol") == "1")
+                            {
+                                <li class="nav-item mt-3">
+                                    <h6 class="px-3 text-muted small">ADMINISTRACIÓN</h6>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="/Roles">
+                                        <i class="bi bi-shield-check"></i> Roles
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="/TiposIdentificacion">
+                                        <i class="bi bi-card-list"></i> Tipos de Identificación
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="/Funcionarios">
+                                        <i class="bi bi-people"></i> Funcionarios
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="/AdArea">
+                                        <i class="bi bi-diagram-3"></i> Áreas
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="/Motivos">
+                                        <i class="bi bi-file-text"></i> Motivos de Ausencia
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="/TiposInconsistencia">
+                                        <i class="bi bi-exclamation-triangle"></i> Tipos de Inconsistencia
+                                    </a>
+                                </li>
+                            }
+
+                            <li class="nav-item mt-3">
+                                <h6 class="px-3 text-muted small">OPERACIONES</h6>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/RegisterTradeMark">
+                                    <i class="bi bi-clock"></i> Registro de Marcas
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+
+                <main class="col-md-10 col-lg-10 main-content">
+                    @RenderBody()
+                </main>
+            }
+            else
+            {
+                <main class="col-12">
+                    @RenderBody()
+                </main>
+            }
+        </div>
+    </div>
+
+    @if (Context.Session.GetString("UsuarioNombre") != null)
+    {
+        <div class="session-timer" id="sessionTimer">
+            <i class="bi bi-clock"></i> Sesión: <span id="timerDisplay">30:00</span>
+        </div>
+    }
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @if (Context.Session.GetString("UsuarioNombre") != null)
+    {
+        <script>
+            // Control de sesión - 5 minutos
+            let sessionTimeout = 5 * 60; // 5 minutos en segundos
+            let warningTime = 60; // Mostrar advertencia en el último minuto
+            let timerInterval;
+            let lastActivity = Date.now();
+
+            function resetTimer() {
+                lastActivity = Date.now();
+                sessionTimeout = 5 * 60;
+                document.getElementById('sessionTimer').classList.remove('warning');
+            }
+
+            function updateTimer() {
+                const elapsed = Math.floor((Date.now() - lastActivity) / 1000);
+                const remaining = sessionTimeout - elapsed;
+
+                if (remaining <= 0) {
+                    clearInterval(timerInterval);
+                    alert('Su sesión ha expirado por inactividad.');
+                    window.location.href = '@Url.Action("Logout", "Login")';
+                    return;
+                }
+
+                const minutes = Math.floor(remaining / 60);
+                const seconds = remaining % 60;
+                document.getElementById('timerDisplay').textContent =
+                    `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+                const timerElement = document.getElementById('sessionTimer');
+                if (remaining <= warningTime) {
+                    timerElement.style.display = 'block';
+                    timerElement.classList.add('warning');
+                } else {
+                    timerElement.style.display = 'none';
+                }
+            }
+
+            // Eventos que resetean el timer
+            ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click'].forEach(event => {
+                document.addEventListener(event, resetTimer, true);
+            });
+
+            // Iniciar el timer
+            timerInterval = setInterval(updateTimer, 1000);
+            updateTimer();
+        </script>
+    }
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,503 @@
+﻿@page
+@model SistemaRelojMarcador.Pages.FuncionariosModel
+@{
+    ViewData["Title"] = "Administración de Funcionarios";
+}
+
+<style>
+    :root {
+        --primary-color: #111F9D;
+        --secondary-color: #131550;
+        --accent-color: #240F63;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 50%, var(--accent-color) 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        box-shadow: 0 5px 20px rgba(17, 31, 157, 0.3);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+        border: none;
+    }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(17, 31, 157, 0.4);
+        }
+
+    .card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .table thead {
+        background: linear-gradient(135deg, rgba(17, 31, 157, 0.1) 0%, rgba(36, 15, 99, 0.1) 100%);
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+        color: white;
+    }
+
+    .funcionario-seleccionado {
+        background-color: rgba(17, 31, 157, 0.1);
+        border-left: 4px solid var(--primary-color);
+    }
+
+    .opciones-funcionario {
+        background: linear-gradient(135deg, rgba(17, 31, 157, 0.05) 0%, rgba(36, 15, 99, 0.05) 100%);
+        border: 2px solid rgba(17, 31, 157, 0.2);
+        border-radius: 15px;
+        padding: 20px;
+    }
+</style>
+
+<div class="page-header">
+    <h3 class="mb-0">
+        <i class="bi bi-people-fill"></i> Administración de Funcionarios
+    </h3>
+    <p class="mb-0 mt-2 opacity-75">Gestión de usuarios y colaboradores del sistema</p>
+</div>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        @TempData["Mensaje"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header bg-white border-bottom">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-list-ul"></i> Lista de Funcionarios
+            </h5>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalFuncionario" onclick="nuevoFuncionario()">
+                <i class="bi bi-plus-circle me-1"></i> Nuevo Funcionario
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (Model.Funcionarios == null || !Model.Funcionarios.Any())
+        {
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle me-2"></i> No hay funcionarios registrados.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th style="width: 5%;"></th>
+                            <th style="width: 15%;">Identificación</th>
+                            <th style="width: 25%;">Nombre Completo</th>
+                            <th style="width: 20%;">Correo</th>
+                            <th style="width: 15%;">Rol</th>
+                            <th style="width: 10%;" class="text-center">Estado</th>
+                            <th style="width: 10%;" class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var func in Model.Funcionarios)
+                        {
+                            <tr id="row-@func.Identificacion">
+                                <td class="text-center">
+                                    <input type="radio" name="funcionarioSeleccionado" class="form-check-input"
+                                           value="@func.Identificacion"
+                                           onchange="seleccionarFuncionario('@func.Identificacion', '@func.Nombre', '@func.Apellido')" />
+                                </td>
+                                <td>
+                                    <strong>@func.Identificacion</strong>
+                                    <br />
+                                    <small class="text-muted">@func.NombreTipoIdentificacion</small>
+                                </td>
+                                <td>
+                                    <strong>@func.Nombre @func.Apellido</strong>
+                                </td>
+                                <td>@func.Correo</td>
+                                <td>
+                                    <span class="badge bg-info">
+                                        <i class="bi bi-person-badge me-1"></i>@func.NombreRol
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge @(func.Estado == "ACTIVO" ? "bg-success" : "bg-secondary")">
+                                        @func.Estado
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <button type="button" class="btn btn-outline-warning"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalFuncionario"
+                                                onclick="editarFuncionario('@func.Identificacion', @func.IdTipoIdentificacion, '@func.Nombre', '@func.Apellido', '@func.Correo', @func.IdRol, '@func.Estado')"
+                                                title="Editar">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger"
+                                                onclick="confirmarEliminar('@func.Identificacion', '@func.Nombre @func.Apellido')"
+                                                title="Eliminar">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="opcionesFuncionario" class="opciones-funcionario mt-4" style="display: none;">
+                <h6 class="mb-3">
+                    <i class="bi bi-person-badge-fill me-2"></i>
+                    Opciones para: <strong id="nombreFuncionarioSeleccionado"></strong>
+                </h6>
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#modalCambiarClave">
+                        <i class="bi bi-key-fill me-1"></i> Cambio de Clave
+                    </button>
+                    <button type="button" class="btn btn-outline-success" onclick="irAdministracionAreas()">
+                        <i class="bi bi-building me-1"></i> Administración de Áreas
+                    </button>
+                    <button type="button" class="btn btn-outline-info" onclick="irAdministracionHorarios()">
+                        <i class="bi bi-clock-fill me-1"></i> Administración de Horarios
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Modal Crear/Editar Funcionario -->
+<div class="modal fade" id="modalFuncionario" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <form method="post" id="formFuncionario">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="tituloModalFuncionario">
+                        <i class="bi bi-plus-circle me-2"></i>
+                        <span id="textoTituloFuncionario">Crear Nuevo Funcionario</span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="Accion" id="AccionFuncionario" value="Crear" />
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="IdTipoIdentificacion" class="form-label fw-bold">
+                                Tipo de Identificación <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="IdTipoIdentificacion" name="IdTipoIdentificacion" required>
+                                <option value="">-- Seleccione --</option>
+                                @foreach (var tipo in Model.TiposIdentificacion)
+                                {
+                                    <option value="@tipo.IdTipoIdentificacion">@tipo.NombreTipo</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="Identificacion" class="form-label fw-bold">
+                                Identificación <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="Identificacion" name="Identificacion"
+                                   placeholder="Número de identificación" required />
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="Nombre" class="form-label fw-bold">
+                                Nombre <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="Nombre" name="Nombre"
+                                   placeholder="Nombre del funcionario" maxlength="50" required
+                                   pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+" />
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="Apellido" class="form-label fw-bold">
+                                Apellido <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="Apellido" name="Apellido"
+                                   placeholder="Apellido del funcionario" maxlength="50" required
+                                   pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="Correo" class="form-label fw-bold">
+                            Correo Electrónico <span class="text-danger">*</span>
+                        </label>
+                        <input type="email" class="form-control" id="Correo" name="Correo"
+                               placeholder="correo@ejemplo.com" required />
+                    </div>
+
+                    <div class="mb-3" id="divContrasena">
+                        <label for="Contrasena" class="form-label fw-bold">
+                            Contraseña <span class="text-danger">*</span>
+                        </label>
+                        <input type="password" class="form-control" id="Contrasena" name="Contrasena"
+                               placeholder="Contraseña" minlength="6" />
+                        <small class="form-text text-muted">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Mínimo 6 caracteres.
+                        </small>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="IdRol" class="form-label fw-bold">
+                                Rol <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="IdRol" name="IdRol" required>
+                                <option value="">-- Seleccione --</option>
+                                @foreach (var rol in Model.RolesActivos)
+                                {
+                                    <option value="@rol.IdRol">@rol.NombreRol</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="EstadoFuncionario" class="form-label fw-bold">
+                                Estado <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="EstadoFuncionario" name="Estado" required>
+                                <option value="ACTIVO">Activo</option>
+                                <option value="INACTIVO">Inactivo</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x-circle me-1"></i> Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i> Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Cambiar Contraseña -->
+<div class="modal fade" id="modalCambiarClave" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-controller="Funcionario" asp-action="CambiarContrasena" method="post" id="formCambiarClave">
+                @Html.AntiForgeryToken()
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title text-dark">
+                        <i class="bi bi-key-fill me-2"></i> Cambiar Contraseña
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="Accion" value="CambiarClave" />
+                    <input type="hidden" name="Identificacion" id="IdentificacionClave" />
+
+                    <div class="alert alert-info mb-3">
+                        <i class="bi bi-person-badge me-2"></i>
+                        <strong>Funcionario:</strong> <span id="nombreFuncionarioClave"></span>
+                        <br />
+                        <small>ID: <span id="idFuncionarioClave"></span></small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="NuevaContrasena" class="form-label fw-bold">
+                            Nueva Contraseña
+                        </label>
+                        <input type="password" class="form-control" id="NuevaContrasena" name="NuevaContrasena"
+                               placeholder="Nueva contraseña" minlength="6" required />
+                        <small class="form-text text-muted">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Debe tener mínimo 6 caracteres.
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="ConfirmarContrasena" class="form-label fw-bold">
+                            Confirmar Contraseña
+                        </label>
+                        <input type="password" class="form-control" id="ConfirmarContrasena" name="ConfirmarContrasena"
+                               placeholder="Confirmar contraseña" minlength="6" required />
+                    </div>
+                    <!-- Mensaje con la contraseña generada -->
+                    <div id="mensajeGenerado" class="alert alert-info d-none mt-2" role="alert">
+                        <strong><i class="bi bi-key-fill me-2"></i> Contraseña generada:</strong> <span id="claveTexto"></span>
+                    </div>
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="generarClave()">
+                        <i class="bi bi-arrow-repeat me-1"></i> Autogenerar
+                    </button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="bi bi-key-fill me-1"></i> Aceptar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Form oculto para eliminar -->
+<form method="post" id="formEliminar" style="display: none;">
+    <input type="hidden" name="Accion" value="Eliminar" />
+    <input type="hidden" name="Identificacion" id="IdentificacionEliminar" />
+</form>
+
+@section Scripts {
+    <script>
+        let funcionarioSeleccionadoId = null;
+        let funcionarioSeleccionadoNombre = null;
+
+        function nuevoFuncionario() {
+            document.getElementById('AccionFuncionario').value = 'Crear';
+            document.getElementById('IdTipoIdentificacion').value = '';
+            document.getElementById('Identificacion').value = '';
+            document.getElementById('Identificacion').readOnly = false;
+            document.getElementById('Nombre').value = '';
+            document.getElementById('Apellido').value = '';
+            document.getElementById('Correo').value = '';
+            document.getElementById('Contrasena').value = '';
+            document.getElementById('IdRol').value = '';
+            document.getElementById('EstadoFuncionario').value = 'ACTIVO';
+            document.getElementById('textoTituloFuncionario').textContent = 'Crear Nuevo Funcionario';
+            document.querySelector('#tituloModalFuncionario i').className = 'bi bi-plus-circle me-2';
+            document.getElementById('divContrasena').style.display = 'block';
+            document.getElementById('Contrasena').required = true;
+        }
+
+        function editarFuncionario(identificacion, idTipo, nombre, apellido, correo, idRol, estado) {
+            document.getElementById('AccionFuncionario').value = 'Editar';
+            document.getElementById('IdTipoIdentificacion').value = idTipo;
+            document.getElementById('Identificacion').value = identificacion;
+            document.getElementById('Identificacion').readOnly = true;
+            document.getElementById('Nombre').value = nombre;
+            document.getElementById('Apellido').value = apellido;
+            document.getElementById('Correo').value = correo;
+            document.getElementById('IdRol').value = idRol;
+            document.getElementById('EstadoFuncionario').value = estado;
+            document.getElementById('textoTituloFuncionario').textContent = 'Editar Funcionario';
+            document.querySelector('#tituloModalFuncionario i').className = 'bi bi-pencil-square me-2';
+            document.getElementById('divContrasena').style.display = 'none';
+            document.getElementById('Contrasena').required = false;
+        }
+
+        function seleccionarFuncionario(identificacion, nombre, apellido) {
+            funcionarioSeleccionadoId = identificacion;
+            funcionarioSeleccionadoNombre = nombre + ' ' + apellido;
+
+            // Resaltar fila
+            document.querySelectorAll('tbody tr').forEach(tr => tr.classList.remove('funcionario-seleccionado'));
+            document.getElementById('row-' + identificacion).classList.add('funcionario-seleccionado');
+
+            // Mostrar opciones
+            document.getElementById('opcionesFuncionario').style.display = 'block';
+            document.getElementById('nombreFuncionarioSeleccionado').textContent = funcionarioSeleccionadoNombre;
+
+            // Configurar modal de cambio de clave
+            document.getElementById('IdentificacionClave').value = identificacion;
+            document.getElementById('nombreFuncionarioClave').textContent = funcionarioSeleccionadoNombre;
+            document.getElementById('idFuncionarioClave').textContent = identificacion;
+
+            // Limpiar inputs
+            document.getElementById("NuevaContrasena").value = '';
+            document.getElementById("ConfirmarContrasena").value = '';
+
+            // Ocultar mensaje de contraseña generada
+            const mensaje = document.getElementById("mensajeGenerado");
+            const claveTexto = document.getElementById("claveTexto");
+
+            mensaje.classList.add("d-none");
+            claveTexto.textContent = '';
+        }
+
+        function confirmarEliminar(identificacion, nombre) {
+            if (confirm('¿Está seguro que desea eliminar al funcionario "' + nombre + '"?')) {
+                document.getElementById('IdentificacionEliminar').value = identificacion;
+                document.getElementById('formEliminar').submit();
+            }
+        }
+
+        function irAdministracionAreas() {
+            if (funcionarioSeleccionadoId) {
+                window.location.href = '/AreaFuncionario?identificacionFuncionario=' + funcionarioSeleccionadoId;
+            }
+        }
+        function irAdministracionHorarios() {
+            if (funcionarioSeleccionadoId) {
+                window.location.href = '/Horarios?identificacionFuncionario=' + funcionarioSeleccionadoId;
+            }
+        }
+        
+
+        function generarClave() {
+            const letras = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            const numeros = "0123456789";
+            const simbolos = "+-*$.";
+            const todos = letras + numeros + simbolos;
+
+            const longitud = 10;
+
+            let clave = letras.charAt(Math.floor(Math.random() * letras.length));
+
+            clave += numeros.charAt(Math.floor(Math.random() * numeros.length));
+            clave += simbolos.charAt(Math.floor(Math.random() * simbolos.length));
+
+            while (clave.length < longitud) {
+                clave += todos.charAt(Math.floor(Math.random() * todos.length));
+            }
+
+            let mezcla = clave.slice(1).split('').sort(() => Math.random() - 0.5).join('');
+            clave = clave[0] + mezcla;
+
+            // Asignar la clave a los inputs
+            document.getElementById("NuevaContrasena").value = clave;
+            document.getElementById("ConfirmarContrasena").value = clave;
+
+            // Mostrar el mensaje de contraseña generada
+            const mensaje = document.getElementById("mensajeGenerado");
+            const claveTexto = document.getElementById("claveTexto");
+
+            claveTexto.textContent = clave;
+            mensaje.classList.remove("d-none");
+        }
+
+
+        // Validar que las contraseñas coincidan
+        document.getElementById('formCambiarClave').addEventListener('submit', function (e) {
+            const nueva = document.getElementById('NuevaContrasena').value;
+            const confirmar = document.getElementById('ConfirmarContrasena').value;
+
+            if (nueva !== confirmar) {
+                e.preventDefault();
+                alert('Las contraseñas no coinciden.');
+            }
+        });
+    </script>
+}
